@@ -61,7 +61,7 @@ assert company.load()["company_name"] == "CoachBot"
 cfg = company.load(); assert cfg["company_name"] == "Zed" and cfg["whatsapp"] == "919999900000" and cfg["domain"] == "https://z.in" and "_help" not in cfg
 company.ROOT = real_root
 shipped = json.loads((real_root / "site.json").read_text())                                                          # the shipped file is valid JSON
-assert shipped["company_name"] == "CoachBot" and shipped["email"] == "helpchatbot340@gmail.com" and company.instagram_handle(shipped["instagram"]) == "helpchatbot305"
+assert shipped["company_name"] == "CoachBot" and shipped["email"] == "helpchatbot340@gmail.com" and company.instagram_handle(shipped["instagram"]) == "helpchatbot340"
 company.load = lambda: dict(SETTINGS, domain="https://acme.in", whatsapp="919999900001")
 
 # Instagram handle cleaning: handle, @handle and links all work; odd values are ignored
