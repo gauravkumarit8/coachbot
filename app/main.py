@@ -243,6 +243,34 @@ def contact(body: ContactIn, request: Request):
     return {"ok": True}
 
 
+# Pictures and videos for social posts (Instagram, Facebook). Put files in media/ and deploy; they are then public at /media/<name>
+# so a scheduler such as Metricool can fetch them. Flat folder, whitelisted extensions, nothing else is ever served from here.
+MEDIA_DIR = Path(os.getenv("COACHBOT_MEDIA_DIR") or Path(__file__).resolve().parent.parent / "media")
+_MEDIA_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\.(png|jpg|jpeg|webp|mp4)$", re.I)
+_MEDIA_TYPES = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "webp": "image/webp", "mp4": "video/mp4"}
+
+
+def media_path(name: str):
+    """The file for /media/<name>, or None. Only plain file names with an allowed extension, directly inside the media folder."""
+    if not _MEDIA_NAME.match(name or ""):
+        return None
+    try:
+        p = (MEDIA_DIR / name).resolve()
+        folder = MEDIA_DIR.resolve()
+    except OSError:
+        return None
+    return p if p.parent == folder and p.is_file() else None   # a link pointing outside the folder resolves elsewhere and is refused
+
+
+@app.head("/media/{name}", include_in_schema=False)  # schedulers often check with HEAD first
+@app.get("/media/{name}", include_in_schema=False)
+def media(name: str):
+    p = media_path(name)
+    if not p:
+        raise HTTPException(404)
+    return FileResponse(p, media_type=_MEDIA_TYPES[p.suffix.lower().lstrip(".")], headers={"Cache-Control": "public, max-age=86400"})
+
+
 @app.get("/widget.js")
 def widget():
     return FileResponse(STATIC / "widget.js", media_type="application/javascript")

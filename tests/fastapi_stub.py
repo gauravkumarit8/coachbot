@@ -35,7 +35,7 @@ class BackgroundTasks:
 
 
 class FileResponse:
-    def __init__(self, path, media_type=None): self.path, self.media_type = path, media_type
+    def __init__(self, path, media_type=None, headers=None): self.path, self.media_type, self.headers = path, media_type, headers
 
 
 class PlainTextResponse:
