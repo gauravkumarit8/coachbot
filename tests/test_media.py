@@ -49,8 +49,18 @@ main.MEDIA_DIR = real_dir
 def png_size(path):
     b = Path(path).read_bytes(); assert b[:8] == b"\x89PNG\r\n\x1a\n", path
     return struct.unpack(">II", b[16:24])
-for i in range(1, 8):
-    f = REPO / "media" / f"post1-slide{i}.png"
-    assert f.is_file() and png_size(f) == (1080, 1350) and f.stat().st_size < 600_000, f   # 4:5 portrait, small enough to load fast
-    assert main.media_path(f"post1-slide{i}.png") == f.resolve()
+for post, count in (("post1", 7), ("post2", 5), ("post4", 5)):
+    for i in range(1, count + 1):
+        f = REPO / "media" / f"{post}-slide{i}.png"
+        assert f.is_file() and png_size(f) == (1080, 1350) and f.stat().st_size < 600_000, f   # 4:5 portrait, small enough to load fast
+        assert main.media_path(f"{post}-slide{i}.png") == f.resolve()
+reel = REPO / "media" / "post3-reel.mp4"                                                  # the Reel: an MP4 that Instagram accepts
+assert reel.is_file() and reel.read_bytes()[4:8] == b"ftyp" and 100_000 < reel.stat().st_size < 20_000_000
+assert main.media("post3-reel.mp4").media_type == "video/mp4"
+import shutil, subprocess
+if shutil.which("ffprobe"):
+    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_name,width,height,pix_fmt:format=duration", "-of", "default=nw=1", str(reel)],
+                         capture_output=True, text=True).stdout
+    assert "codec_name=h264" in out and "width=1080" in out and "height=1920" in out and "pix_fmt=yuv420p" in out, out
+    assert 3 <= float(out.split("duration=")[1].split()[0]) <= 90, out                    # Reels are 3 to 90 seconds
 print("media tests passed")
